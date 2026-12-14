@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Market Depth: Chapter 2</title>
+<style>
+  :root {
+    --bg1: #0b2a4a; --bg2: #061629; --card: #ffffff; --ink: #14223a; --muted: #5a6a82;
+    --accent: #1f7ae0; --c1: #8a98ad; --c2: #2f9e6e; --c3: #7b4fd6; --c4: #d9822b; --bad: #c0392b;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: linear-gradient(180deg, var(--bg1), var(--bg2)); color: var(--ink); min-height: 100vh; }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 24px 16px 40px; }
+  .brand { color: #cfe3ff; text-align: center; margin-bottom: 16px; }
+  .brand h1 { margin: 0; font-size: 28px; letter-spacing: 0.5px; color: #fff; }
+  .brand p { margin: 4px 0 0; font-size: 14px; opacity: 0.85; }
+  .card { background: var(--card); border-radius: 14px; padding: 22px; box-shadow: 0 10px 30px rgba(0,0,0,0.25); }
+  .hidden { display: none; }
+  h2 { margin: 0 0 10px; font-size: 20px; }
+  p, li { line-height: 1.5; }
+  ul.rules { padding-left: 20px; margin: 8px 0 16px; }
+  .tiers { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 12px 0 18px; }
+  .tier { border-radius: 8px; padding: 8px 4px; text-align: center; color: #fff; font-size: 13px; font-weight: 600; }
+  .tier span { display: block; font-size: 18px; }
+  .t1 { background: var(--c1); } .t2 { background: var(--c2); } .t3 { background: var(--c3); } .t4 { background: var(--c4); }
+  label { font-weight: 600; font-size: 14px; display: block; margin-bottom: 6px; }
+  input[type=text] { width: 100%; font-size: 18px; padding: 12px; border: 2px solid #c9d4e3; border-radius: 10px; outline: none; }
+  input[type=text]:focus { border-color: var(--accent); }
+  button { font-size: 16px; font-weight: 600; border: 0; border-radius: 10px; padding: 12px 18px; cursor: pointer; background: var(--accent); color: #fff; }
+  button.secondary { background: #e7eef8; color: var(--ink); }
+  button:disabled { opacity: 0.5; cursor: default; }
+  .row { display: flex; gap: 10px; margin-top: 12px; }
+  .row input { flex: 1; }
+  .meta { display: flex; justify-content: space-between; font-size: 14px; color: var(--muted); margin-bottom: 8px; }
+  .timer { height: 10px; background: #e7eef8; border-radius: 6px; overflow: hidden; margin-bottom: 18px; }
+  .timer div { height: 100%; width: 100%; background: var(--accent); transition: width 0.25s linear; }
+  .timer div.low { background: var(--bad); }
+  .prompt { font-size: 21px; font-weight: 600; line-height: 1.35; min-height: 58px; }
+  .flash { margin-top: 14px; min-height: 30px; font-weight: 700; font-size: 18px; }
+  .err { color: var(--bad); font-size: 14px; margin-top: 6px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 12px 0; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid #e3e9f2; vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; color: #fff; font-size: 12px; font-weight: 700; }
+  .p0 { background: var(--bad); }
+  .score { font-size: 40px; font-weight: 800; text-align: center; margin: 4px 0; }
+  .sub { text-align: center; color: var(--muted); margin: 0 0 8px; }
+  .codebox { background: #eef6ee; border: 2px dashed var(--c2); border-radius: 12px; padding: 16px; text-align: center; margin: 14px 0; }
+  .codebox .code { font-family: Consolas, Menlo, monospace; font-size: 30px; font-weight: 800; letter-spacing: 3px; font-size: 40px; }
+  .failbox { background: #fdf0ee; border: 2px solid #f1c4bd; border-radius: 12px; padding: 14px; margin: 14px 0; }
+  .small { font-size: 13px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">
+    <h1>Market Depth</h1>
+    <p>Chapter 2 · Financial Markets and Institutions</p>
+  </div>
+
+  <!-- Start -->
+  <div class="card" id="start">
+    <h2>Go deep, not obvious</h2>
+    <p>Every prompt has several correct answers. The less obvious your answer, the more points it earns.</p>
+    <ul class="rules">
+      <li>7 prompts, 30 seconds each. Type one answer and press Enter.</li>
+      <li><b>Only answers that appear in Chapter 2 count.</b> A true answer the chapter does not mention scores 0.</li>
+      <li>Close spelling is accepted.</li>
+      <li>Get at least <b><span id="thr"></span> of 7</b> accepted answers to earn your completion code. Enter the code in the Canvas quiz.</li>
+      <li>You can play again as many times as you like. Each game draws a new set of prompts.</li>
+    </ul>
+    <div class="tiers">
+      <div class="tier t1"><span>10</span>Common</div>
+      <div class="tier t2"><span>40</span>Uncommon</div>
+      <div class="tier t3"><span>70</span>Rare</div>
+      <div class="tier t4"><span>100</span>Deep</div>
+    </div>
+    <div class="row"><button id="go">Start</button></div>
+  </div>
+
+  <!-- Play -->
+  <div class="card hidden" id="play">
+    <div class="meta"><span id="qnum"></span><span id="tleft"></span></div>
+    <div class="timer"><div id="bar"></div></div>
+    <div class="prompt" id="ptext"></div>
+    <div class="small" style="margin-top:6px">Your answer must be listed in Chapter 2.</div>
+    <div class="row">
+      <input type="text" id="ans" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Your answer">
+      <button id="submit">Submit</button>
+    </div>
+    <div class="flash" id="flash"></div>
+  </div>
+
+  <!-- End -->
+  <div class="card hidden" id="end">
+    <div class="sub">Depth score</div>
+    <div class="score" id="total"></div>
+    <p class="sub" id="validLine"></p>
+    <div id="outcome"></div>
+    <table>
+      <thead><tr><th>Prompt</th><th>Your answer</th><th>Result</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <p class="small">The rarest answers for each prompt will be posted after the due date.</p>
+    <div class="row"><button class="secondary" id="again">Play again</button></div>
+  </div>
+</div>
+
+<script>
+// Shared logic: normalization, matching, completion codes
+var MD = (function () {
+  var SALT = "uhcl-finc3331-ch2-md-26";
+  var ALPHA = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+  function words(s) {
+    s = String(s || "").toLowerCase().replace(/&/g, " and ").replace(/['’`]/g, "");
+    s = s.replace(/[^a-z0-9]+/g, " ").trim();
+    return s ? s.split(" ") : [];
+  }
+  function deplural(w) {
+    return (w.length > 3 && /s$/.test(w) && !/ss$/.test(w)) ? w.slice(0, -1) : w;
+  }
+  function norm(s, strip) {
+    var st = {};
+    (strip || []).forEach(function (x) { words(x).forEach(function (y) { st[deplural(y)] = 1; }); });
+    var w = words(s).map(deplural).filter(function (x) { return !st[x]; });
+    while (w.length > 1 && (w[0] === "the" || w[0] === "a" || w[0] === "an")) w.shift();
+    if (w.length === 1 && (w[0] === "the" || w[0] === "a" || w[0] === "an")) w = [];
+    return w.join("");
+  }
+  function lev(a, b) {
+    if (a === b) return 0;
+    var m = a.length, n = b.length, prev = [], cur = [], i, j;
+    for (j = 0; j <= n; j++) prev[j] = j;
+    for (i = 1; i <= m; i++) {
+      cur = [i];
+      for (j = 1; j <= n; j++) {
+        cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      }
+      prev = cur;
+    }
+    return prev[n];
+  }
+  // returns {idx, tier} or null
+  function match(input, prompt) {
+    var x = norm(input, prompt.strip);
+    if (!x) return null;
+    var best = null, bestD = 99;
+    prompt.a.forEach(function (ans, idx) {
+      var forms = [ans[0]].concat(ans[2]);
+      forms.forEach(function (f) {
+        var y = norm(f, prompt.strip);
+        if (!y) return;
+        var d = lev(x, y);
+        var L = Math.min(x.length, y.length);
+        var tol = L >= 9 ? 2 : (L >= 5 ? 1 : 0);
+        if (d <= tol && d < bestD) { bestD = d; best = { idx: idx, tier: ans[1] }; }
+      });
+    });
+    return best;
+  }
+  function nameKey(name) {
+    return words(name).filter(function (w) { return /[a-z]/.test(w); }).sort().join(" ");
+  }
+  function h32(str, seed) {
+    var h = (0x811c9dc5 ^ seed) >>> 0;
+    for (var i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619) >>> 0;
+      h ^= h >>> 13;
+    }
+    return h >>> 0;
+  }
+  function code(name, score) {
+    var s = SALT + "|" + nameKey(name) + "|" + score;
+    var a = h32(s, 0x1234567), b = h32(s, 0x9e3779b9), out = "", i;
+    for (i = 0; i < 6; i++) { out += ALPHA[a & 31]; a = a >>> 5; }
+    for (i = 0; i < 2; i++) { out += ALPHA[b & 31]; b = b >>> 5; }
+    return out.slice(0, 4) + "-" + out.slice(4);
+  }
+  // returns score or -1
+  function check(name, c) {
+    var want = String(c || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (want.length !== 8 || !nameKey(name)) return -1;
+    for (var sc = 0; sc <= 700; sc += 10) {
+      if (code(name, sc).replace("-", "") === want) return sc;
+    }
+    return -1;
+  }
+  function decode(b64, key) {
+    var bin = atob(b64), bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i) ^ key.charCodeAt(i % key.length);
+    return JSON.parse(new TextDecoder().decode(bytes));
+  }
+  return { norm: norm, match: match, code: code, check: check, nameKey: nameKey, decode: decode };
+})();
+if (typeof module !== "undefined") module.exports = MD;
+
+</script>
+<script>
+(function () {
+  var DATA = MD.decode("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", "dive-deep-ch2-key");
+  var CODE_MIN = 550, CODE_MAX = 650, THRESHOLD = 5, SECONDS = 30, N_CONCEPT = 5, N_NAMED = 2;
+  var TIER = { 1: ["Common", 10, "t1"], 2: ["Uncommon", 40, "t2"], 3: ["Rare", 70, "t3"], 4: ["Deep", 100, "t4"] };
+  var $ = function (id) { return document.getElementById(id); };
+  var game, qi, timerId, endAt, locked;
+
+  $("thr").textContent = THRESHOLD;
+
+  function shuffle(a) {
+    a = a.slice();
+    for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  }
+  function show(id) { ["start", "play", "end"].forEach(function (s) { $(s).classList.toggle("hidden", s !== id); }); }
+
+  function newGame() {
+    var c = shuffle(DATA.filter(function (p) { return p.kind === "concept"; })).slice(0, N_CONCEPT);
+    var n = shuffle(DATA.filter(function (p) { return p.kind === "named"; })).slice(0, N_NAMED);
+    game = shuffle(c.concat(n)).map(function (p) { return { p: p, input: "", res: null }; });
+    qi = 0;
+    show("play");
+    ask();
+  }
+
+  function ask() {
+    locked = false;
+    var g = game[qi];
+    $("qnum").textContent = "Prompt " + (qi + 1) + " of " + game.length;
+    $("ptext").textContent = g.p.q;
+    $("ans").value = "";
+    $("ans").disabled = false;
+    $("submit").disabled = false;
+    $("flash").textContent = "";
+    $("ans").focus();
+    endAt = Date.now() + SECONDS * 1000;
+    tick();
+    clearInterval(timerId);
+    timerId = setInterval(tick, 200);
+  }
+
+  function tick() {
+    var left = Math.max(0, endAt - Date.now());
+    var frac = left / (SECONDS * 1000);
+    $("bar").style.width = (frac * 100) + "%";
+    $("bar").classList.toggle("low", left < 8000);
+    $("tleft").textContent = Math.ceil(left / 1000) + "s";
+    if (left <= 0) submit(true);
+  }
+
+  function submit(timeUp) {
+    if (locked) return;
+    var val = $("ans").value.trim();
+    if (!val && !timeUp) { $("ans").focus(); return; }
+    locked = true;
+    clearInterval(timerId);
+    $("ans").disabled = true;
+    $("submit").disabled = true;
+    var g = game[qi];
+    g.input = val;
+    g.res = val ? MD.match(val, g.p) : null;
+    var f = $("flash");
+    if (g.res) {
+      var t = TIER[g.res.tier];
+      f.innerHTML = '<span class="pill ' + t[2] + '">' + t[0] + '</span> +' + t[1];
+    } else {
+      f.innerHTML = '<span class="pill p0">' + (val ? "Not accepted" : "Time's up") + '</span> +0';
+    }
+    setTimeout(function () {
+      qi++;
+      if (qi < game.length) ask(); else finish();
+    }, 1400);
+  }
+
+  function passCode() {
+    var c;
+    do { c = CODE_MIN + 1 + Math.floor(Math.random() * (CODE_MAX - CODE_MIN - 1)); } while (c % 10 === 0);
+    return c;
+  }
+
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+
+  function finish() {
+    var total = 0, valid = 0, rows = "";
+    game.forEach(function (g) {
+      var cell;
+      if (g.res) {
+        var t = TIER[g.res.tier]; total += t[1]; valid++;
+        cell = '<span class="pill ' + t[2] + '">' + t[0] + ' +' + t[1] + '</span><div class="small">' + esc(g.p.a[g.res.idx][0]) + '</div>';
+      } else {
+        cell = '<span class="pill p0">0</span>';
+      }
+      rows += "<tr><td>" + esc(g.p.q) + "</td><td>" + (g.input ? esc(g.input) : '<span class="small">(blank)</span>') + "</td><td>" + cell + "</td></tr>";
+    });
+    $("rows").innerHTML = rows;
+    $("total").textContent = total + " / 700";
+    $("validLine").textContent = valid + " of " + game.length + " answers accepted";
+    if (valid >= THRESHOLD) {
+      $("outcome").innerHTML = '<div class="codebox"><div class="small">Your completion code</div>' +
+        '<div class="code">' + passCode() + '</div>' +
+        '<div class="small">Enter this number in the Canvas quiz for Chapter 2.</div></div>';
+    } else {
+      $("outcome").innerHTML = '<div class="failbox"><b>No code yet.</b> You need at least ' + THRESHOLD +
+        ' accepted answers. Review Chapter 2 and play again. You will get a new set of prompts.</div>';
+    }
+    show("end");
+  }
+
+  $("go").onclick = newGame;
+  $("submit").onclick = function () { submit(false); };
+  $("ans").addEventListener("keydown", function (e) { if (e.key === "Enter") submit(false); });
+  $("again").onclick = newGame;
+})();
+</script>
+</body>
+</html>

@@ -305,7 +305,10 @@ if (typeof module !== "undefined") module.exports = MD;
       rows += "<tr><td>" + esc(g.p.q) + "</td><td>" + (g.input ? esc(g.input) : '<span class="small">(blank)</span>') + "</td><td>" + cell + "</td></tr>";
     });
     $("rows").innerHTML = rows;
-    $("total").textContent = total + " / 700";
+    var maxPts = game.reduce(function (m, g) {
+      return m + Math.max.apply(null, g.p.a.map(function (a) { return TIER[a[1]][1]; }));
+    }, 0);
+    $("total").textContent = total + " / " + maxPts;
     $("validLine").textContent = valid + " of " + game.length + " answers accepted";
     if (valid >= THRESHOLD) {
       $("outcome").innerHTML = '<div class="codebox"><div class="small">Your completion code</div>' +

@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Startup Day balance sheet game</title>
+<meta name="claude:search" content="A classroom game where a student plays a new bakery owner and builds a business balance sheet one transaction at a time. It opens with a blank balance sheet and plain definitions of assets, liabilities and owner's equity, then each round shows a short transaction, the student types the change for each account, and the game adds it to a running balance sheet and checks that assets equal liabilities plus equity. Blue and green, accessible, with scoring and a results line to copy. Similar to an accounting practice worksheet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef4fb,#0d1726);--pan:light-dark(#ffffff,#14223a);--ink:light-dark(#0f1b2d,#e8eef7);--mut:light-dark(#3f4f66,#b3c1d6);--line:light-dark(#c9d6e6,#2a3d5c);--blue:light-dark(#0b4a8b,#7fb2ff);--band:light-dark(#0b4a8b,#0f2f57);--green:light-dark(#0a6b37,#5fd896);--gbg:light-dark(#e6f4ec,#123824);--err:light-dark(#a1001c,#ff8a9a);--ebg:light-dark(#fdecef,#3a1720)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Atkinson Hyperlegible",Verdana,system-ui,sans-serif;overflow-x:clip}
+h1,h2{margin:0;line-height:1.15;font-weight:700}
+button,input{font:inherit}
+button{min-height:48px;padding:0 20px;border-radius:10px;border:2px solid var(--blue);background:var(--blue);color:light-dark(#fff,#0d1726);font-weight:700;cursor:pointer}
+button.ghost{background:transparent;color:var(--blue)}
+button:hover{filter:brightness(1.1)}
+:focus-visible{outline:3px solid var(--green);outline-offset:3px}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--band);color:#fff}
+header div{max-width:1240px;margin:0 auto;padding:28px 20px 24px}
+header h1{font-size:clamp(30px,5vw,44px)}
+header p{margin:8px 0 0;max-width:64ch;color:#dbe8f8}
+.dots{display:flex;gap:6px;margin-top:16px;flex-wrap:wrap}
+.dots span{width:30px;height:8px;border-radius:4px;background:rgba(255,255,255,.28)}
+.dots span.done{background:#7fe0a8}
+.dots span.now{background:#fff}
+</style>
+<header>
+  <div>
+    <h1>Startup Day. Build Maria's bakery balance sheet.</h1>
+    <p>Maria is opening a small bakery. First, learn the parts of a balance sheet. Then add each transaction and watch the balance sheet grow.</p>
+    <div class="dots" id="dots" aria-hidden="true"></div>
+  </div>
+</header>
+
+<style>
+main{max-width:1240px;margin:0 auto;padding:20px 20px 48px;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:20px;align-items:start}
+@media(max-width:880px){main{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:22px}
+.round{font-size:15px;color:var(--mut);font-weight:700}
+#txt{font-size:clamp(20px,2.4vw,24px);line-height:1.4;margin:8px 0 0;font-weight:700}
+#txt:focus{outline:none}
+#note{margin:8px 0 0;color:var(--mut);font-size:15px}
+#note:empty{display:none}
+.eq{margin:16px 0 0;padding:12px 14px;border-radius:10px;background:var(--gbg);color:var(--green);font-weight:700;font-size:18px;text-align:center}
+.how{margin:14px 0 0;padding-left:20px;color:var(--mut)}
+.how li{margin-bottom:4px}
+#fb{margin-top:18px;padding:14px 16px;border-radius:10px;border-left:6px solid var(--line)}
+#fb:empty{display:none}
+#fb.ok{border-color:var(--green);background:var(--gbg)}
+#fb.bad{border-color:var(--err);background:var(--ebg)}
+#fb.hint{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 10%,var(--pan))}
+#fb b{display:block;margin-bottom:2px}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.score{margin-top:22px;padding-top:16px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--mut)}
+.score strong{color:var(--blue);font-size:22px}
+#end label{display:block;font-weight:700;margin:16px 0 6px}
+#end input{width:100%;min-height:48px;padding:0 12px;border-radius:10px;border:2px solid var(--line);background:var(--pan);color:var(--ink)}
+#copyout{width:100%;margin-top:10px;font:15px/1.5 "Atkinson Hyperlegible",Verdana,sans-serif;padding:10px;border-radius:10px;border:2px solid var(--line);background:var(--pan);color:var(--ink)}
+</style>
+<main>
+  <section class="card" aria-labelledby="txt">
+    <div class="round" id="rlab">Step 1. Meet the balance sheet</div>
+    <h2 id="txt" tabindex="-1"></h2>
+    <p id="note"></p>
+    <div id="intro">
+      <p class="eq">Assets = Liabilities + Owner's equity</p>
+      <ul class="how">
+        <li>A balance sheet shows what a business owns and what it owes on one day.</li>
+        <li>Maria has not started yet, so every line is empty.</li>
+        <li>Read the definition under each account. Then start adding numbers.</li>
+        <li>In each round, type the change in the box. Use a minus sign for a decrease, like -4000.</li>
+        <li>If an item does not belong on the bakery's balance sheet, click Nothing changes.</li>
+        <li>Stuck? Click Hint, or Show answer to move on.</li>
+        <li>Scoring. 2 points if correct on the first try with no hint. 1 point after a hint or a wrong try. 0 points if you show the answer.</li>
+      </ul>
+    </div>
+    <div id="fb" role="status" aria-live="polite"></div>
+    <div class="acts" id="acts">
+      <button id="go">Start adding numbers</button>
+      <button id="sub" hidden>Submit</button>
+      <button id="non" class="ghost" hidden>Nothing changes</button>
+      <button id="nxt" hidden>Next transaction</button>
+      <button id="hnt" class="ghost" hidden>Hint</button>
+      <button id="shw" class="ghost" hidden>Show answer</button>
+    </div>
+    <div id="end" hidden>
+      <label for="nm">Your name</label>
+      <input id="nm" autocomplete="name">
+      <div class="acts">
+        <button id="cpy">Copy my results</button>
+        <button id="rst" class="ghost">Play again</button>
+      </div>
+      <label for="copyout" class="sr">Your results</label>
+      <textarea id="copyout" rows="4" readonly hidden></textarea>
+    </div>
+    <div class="score"><span>Points</span><strong id="sc">0 of 16</strong></div>
+  </section>
+
+<style>
+.bs h2{font-size:24px;color:var(--blue)}
+.bs .sub{color:var(--mut);margin:4px 0 12px}
+table{width:100%;border-collapse:collapse}
+caption{text-align:left}
+thead th{font-size:15px;color:var(--mut);text-align:right;padding:0 8px 8px;font-weight:700}
+thead th:first-child{text-align:left;padding-left:0}
+td,tbody th{padding:8px;border-top:1px solid var(--line);text-align:right;vertical-align:top;font-variant-numeric:tabular-nums}
+tbody th{text-align:left;font-weight:700;padding-left:14px}
+tbody th small{display:block;font-weight:400;color:var(--mut);font-size:14px;line-height:1.4;max-width:34ch}
+tr.sec th{border-top:0;padding:18px 0 4px;color:var(--blue);font-size:18px}
+tr.sec th small{color:var(--mut)}
+tr.tot th,tr.tot td{border-top:2px solid var(--ink)}
+tr.grand th,tr.grand td{border-top:2px solid var(--ink);border-bottom:4px double var(--ink)}
+tr.tot th,tr.grand th{padding-left:0}
+td.bal{font-weight:700;min-width:84px}
+td input{width:100%;max-width:130px;min-height:44px;text-align:right;padding:0 10px;border-radius:8px;border:2px solid var(--line);background:var(--pan);color:var(--ink);font-variant-numeric:tabular-nums}
+td input:disabled{background:var(--bg);color:var(--mut)}
+td.chg{color:var(--mut)}
+table.blank .cc{display:none}
+.check{margin-top:16px;padding:12px 14px;border-radius:10px;border:2px solid var(--line);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.check .st{font-weight:700}
+.check .st.ok{color:var(--green)}.check .st.bad{color:var(--err)}
+@media(max-width:520px){td,tbody th,thead th{padding-left:4px;padding-right:4px}tbody th{padding-left:6px}td input{max-width:96px;padding:0 6px}tbody th small{font-size:13px}}
+</style>
+  <section class="card bs" aria-labelledby="bsh">
+    <h2 id="bsh">Maria's Bakery. Balance sheet.</h2>
+    <p class="sub" id="bssub">Every line starts empty.</p>
+    <table id="tbl" class="blank">
+      <thead><tr><th scope="col">Account</th><th scope="col" class="cc">This transaction</th><th scope="col">Balance</th></tr></thead>
+      <tbody id="tb"></tbody>
+    </table>
+    <div class="check" id="chk" hidden>
+      <span>This transaction. Assets <b id="da">no change</b>. Liabilities and equity <b id="dl">no change</b>.</span>
+      <span class="st ok" id="st">✓ Balanced</span>
+    </div>
+  </section>
+</main>
+
+<script>
+{
+const R=[
+ {t:"Maria moves $20,000 of her own savings into the bakery's business bank account.",a:{cash:20000,eq:20000},h:"Two accounts change. Cash and Maria's investment.",w:"Owner money raises cash and raises owner's equity by the same amount."},
+ {t:"Maria takes out a $25,000 bank loan. The bank pays the oven seller directly, and the oven is delivered to the bakery.",a:{equip:25000,loan:25000},h:"Two accounts change. Equipment and Bank loan.",w:"The bakery now owns an oven and owes the bank. The cash never passed through her account."},
+ {t:"She buys $6,000 of flour, sugar and packaging. She pays $4,000 now and will pay the supplier the other $2,000 in 30 days.",a:{cash:-4000,inv:6000,ap:2000},h:"Three accounts change. Cash, Inventory and Accounts payable.",w:"Inventory rises by the full $6,000. Cash falls by what she paid. The unpaid part is accounts payable."},
+ {t:"Maria owns a $15,000 car in her own name. She uses it for errands and to drive to the bakery. Does it go on the bakery's balance sheet?",a:{},h:"Whose car is it? The bakery's or Maria's?",w:"The car belongs to Maria, not the bakery. Personal assets stay off the business balance sheet. Nothing changes."},
+ {t:"Maria pays the flour supplier the $2,000 she owes.",a:{cash:-2000,ap:-2000},h:"Two accounts change. Cash and Accounts payable.",w:"Cash falls and the debt to the supplier is gone. Both sides drop by $2,000."},
+ {t:"Maria pays $1,000 of the bank loan. All of it goes to principal.",a:{cash:-1000,loan:-1000},h:"Two accounts change. Cash and Bank loan.",w:"Cash falls and the loan balance falls by the same amount."},
+ {t:"The bakery is growing. Maria turns it into a corporation. The company issues $50,000 of five-year bonds to investors, who pay the company $50,000 in cash.",n:"Assume the bonds are sold at face value with no fees.",a:{cash:50000,bonds:50000},h:"Two accounts change. Cash and Bonds payable.",w:"The company gets cash, but it also takes on long-term debt. Bondholders are lenders, not owners."},
+ {t:"The company issues 3,000 shares of common stock to investors for $10 per share. It receives $30,000 in cash.",n:"Assume the shares are sold for cash with no fees.",a:{cash:30000,stock:30000},h:"Two accounts change. Cash and Common stock.",w:"The company gets cash without taking on debt. The investors become shareholders, which makes them owners."}
+];
+const MAX=R.length*2,INC=6;
+const S=[
+ {h:"Assets",d:"What the business owns that has value.",rows:[["cash","Cash","Money in the business bank account."],["inv","Inventory","Goods held to sell or to make products, like flour."],["equip","Equipment","Machines and tools the business owns and uses for years."]],tot:["ta","Total assets","tot"]},
+ {h:"Liabilities",d:"What the business owes to others.",rows:[["ap","Accounts payable","Money owed to suppliers for goods bought on credit."],["loan","Bank loan","Money borrowed from a bank that must be repaid."],["bonds","Bonds payable","Money borrowed from investors that the business must repay."]],tot:["tl","Total liabilities","tot"]},
+ {id:"eqh",h:"Owner's equity",d:"The owner's stake in the business.",rows:[["eq","Maria's investment","Money Maria put into the business."],["stock","Common stock","Money investors contribute when the company issues shares."]],tot:["tle","Total liabilities and owner's equity","grand"]}
+];
+const AK=["cash","inv","equip"],LK=["ap","loan","bonds"],EK=["eq","stock"],K=[...AK,...LK,...EK];
+const $=id=>document.getElementById(id);
+const fmt=n=>(n<0?"−":"")+"$"+Math.abs(n).toLocaleString("en-US");
+const sfmt=n=>n===0?"no change":(n>0?"+":"−")+"$"+Math.abs(n).toLocaleString("en-US");
+const cell=n=>n===0?"—":sfmt(n);
+
+let r=-1,tries=0,hinted=false,score=0,bal={},locked=false;
+
+$("tb").innerHTML=S.map(s=>
+ `<tr class="sec"><th scope="rowgroup" colspan="3"${s.id?` id="${s.id}"`:""}>${s.h}<small>${s.d}</small></th></tr>`+
+ s.rows.map(([k,n,d])=>`<tr><th scope="row" id="n-${k}">${n}<small id="d-${k}">${d}</small></th><td class="cc"><input id="in-${k}" inputmode="text" autocomplete="off" aria-describedby="d-${k}"></td><td class="bal" id="b-${k}"></td></tr>`).join("")+
+ `<tr class="${s.tot[2]}"><th scope="row" id="t-${s.tot[0]}">${s.tot[1]}</th><td class="cc chg" id="c-${s.tot[0]}">—</td><td class="bal" id="b-${s.tot[0]}"></td></tr>`
+).join("");
+for(const k of K)$("in-"+k).setAttribute("aria-label",$("n-"+k).firstChild.textContent+", change this transaction");
+
+function parse(v){v=v.replace(/[$,\s]/g,"").replace(/−/g,"-");if(v===""||v==="-")return 0;const n=Number(v);return isNaN(n)?null:Math.round(n)}
+function read(){const o={};let bad=false;for(const k of K){const n=parse($("in-"+k).value);if(n===null)bad=true;o[k]=n||0}return bad?null:o}
+const sum=(o,ks)=>ks.reduce((t,k)=>t+(o[k]||0),0);
+
+function paint(){
+ const blank=r<0;
+ for(const k of K)$("b-"+k).textContent=blank?"":fmt(bal[k]||0);
+ const ta=sum(bal,AK),tl=sum(bal,LK);
+ $("b-ta").textContent=blank?"":fmt(ta);$("b-tl").textContent=blank?"":fmt(tl);$("b-tle").textContent=blank?"":fmt(tl+sum(bal,EK));
+ const inc=r>=INC;
+ $("eqh").innerHTML=inc?"Shareholders' equity<small>The owners' stake. Money put in by Maria and by shareholders.</small>":"Owner's equity<small>The owner's stake in the business.</small>";
+ $("t-tle").textContent=inc?"Total liabilities and shareholders' equity":"Total liabilities and owner's equity";
+ $("sc").textContent=score+" of "+MAX;
+ $("dots").innerHTML=R.map((_,i)=>`<span class="${i<r?"done":i===r?"now":""}"></span>`).join("");
+ live();
+}
+function live(){
+ const o=read();const st=$("st");
+ if(!o){st.textContent="✕ Numbers only";st.className="st bad";return}
+ const da=sum(o,AK),dl=sum(o,LK),dle=dl+sum(o,EK);
+ $("da").textContent=sfmt(da);$("dl").textContent=sfmt(dle);
+ $("c-ta").textContent=cell(da);$("c-tl").textContent=cell(dl);$("c-tle").textContent=cell(dle);
+ const ok=da===dle;st.textContent=ok?"✓ Balanced":"✕ Not balanced";st.className="st "+(ok?"ok":"bad");
+}
+function fb(cls,title,body){const f=$("fb");f.className=cls;f.innerHTML="";const b=document.createElement("b");b.textContent=title;f.append(b,document.createTextNode(body))}
+function lock(on){locked=on;for(const k of K)$("in-"+k).disabled=on;for(const b of ["sub","non","hnt","shw"])$(b).hidden=on;$("nxt").hidden=!on}
+function apply(){const a=R[r].a;for(const k of K)bal[k]=(bal[k]||0)+(a[k]||0)}
+
+function load(){
+ const intro=r<0,last=r>=R.length;
+ $("intro").hidden=!intro;$("go").hidden=!intro;
+ $("tbl").classList.toggle("blank",intro||last);$("chk").hidden=intro||last;
+ $("acts").hidden=last;$("end").hidden=!last;
+ $("fb").className="";$("fb").innerHTML="";$("note").textContent="";
+ for(const k of K)$("in-"+k).value="";
+ if(intro){
+  $("rlab").textContent="Step 1. Meet the balance sheet";
+  $("txt").textContent="Before Maria opens, her balance sheet is blank.";
+  $("bssub").textContent="Every line starts empty. Read what each account means.";
+  for(const b of ["sub","non","hnt","shw","nxt"])$(b).hidden=true;
+  paint();return
+ }
+ if(last){
+  $("rlab").textContent="All done";
+  $("txt").textContent=`Maria's bakery is open. Total assets of ${fmt(sum(bal,AK))} equal liabilities of ${fmt(sum(bal,LK))} plus owner's equity of ${fmt(sum(bal,EK))}.`;
+  $("bssub").textContent="Your finished balance sheet.";
+  fb("ok","You scored "+score+" of "+MAX+" points.","Type your name and copy your results to submit them.");
+  paint();$("txt").focus();return
+ }
+ $("rlab").textContent=`Step 2. Transaction ${r+1} of ${R.length}`;
+ $("txt").textContent=R[r].t;$("note").textContent=R[r].n||"";
+ $("bssub").textContent="Type changes in the middle column. The right column is the running balance.";
+ tries=0;hinted=false;lock(false);
+ paint();$("txt").focus();
+}
+function submit(){
+ if(locked||r<0)return;
+ const o=read();
+ if(!o){fb("bad","Numbers only.","Use digits and a minus sign, for example -4000.");return}
+ const a=R[r].a,right=K.every(k=>(o[k]||0)===(a[k]||0));
+ if(right){
+  const pts=tries===0&&!hinted?2:1;score+=pts;
+  apply();lock(true);paint();
+  fb("ok",`✓ Correct. Plus ${pts} point${pts>1?"s":""}.`,R[r].w);
+  $("nxt").focus();return
+ }
+ tries++;
+ const da=sum(o,AK),dle=sum(o,LK)+sum(o,EK),blank=K.every(k=>!o[k]);
+ if(da!==dle)fb("bad","✕ Not balanced.",`Assets change by ${sfmt(da)}, but liabilities and equity change by ${sfmt(dle)}. Both sides must change by the same amount.`);
+ else if(blank)fb("bad","✕ Something does change here.","Ask what the bakery now owns and what it now owes. Try Hint if you are stuck.");
+ else if(!K.some(k=>a[k]))fb("bad","✕ Not quite.","Does this belong on the bakery's balance sheet at all? Try Hint if you are stuck.");
+ else fb("bad","✕ It balances, but an account is wrong.","Reread the definitions. Who owns it? Who owes it? Try Hint if you are stuck.");
+}
+function none(){if(locked||r<0)return;for(const k of K)$("in-"+k).value="";live();submit()}
+function hint(){if(locked||r<0)return;hinted=true;fb("hint","Hint.",R[r].h)}
+function show(){
+ const a=R[r].a;for(const k of K)$("in-"+k).value=a[k]?String(a[k]):"";
+ apply();lock(true);paint();
+ fb("ok","Here is the answer. No point this round.",R[r].w);
+ $("nxt").focus();
+}
+function copy(){
+ const name=$("nm").value.trim()||"Student";
+ const txt=`${name} | Startup Day balance sheet game | Score ${score} of ${MAX} points | Final: Total assets ${fmt(sum(bal,AK))} = Liabilities ${fmt(sum(bal,LK))} + Owner's equity ${fmt(sum(bal,EK))}`;
+ const out=$("copyout");out.value=txt;out.hidden=false;out.select();
+ try{navigator.clipboard.writeText(txt).then(()=>{$("cpy").textContent="Copied"},()=>{$("cpy").textContent="Select the text below and copy it"})}catch(e){$("cpy").textContent="Select the text below and copy it"}
+}
+
+$("tb").addEventListener("input",live);
+$("tb").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();submit()}});
+$("go").addEventListener("click",()=>{r=0;load()});
+$("sub").addEventListener("click",submit);
+$("nxt").addEventListener("click",()=>{r++;load()});
+$("shw").addEventListener("click",show);
+$("non").addEventListener("click",none);
+$("hnt").addEventListener("click",hint);
+$("cpy").addEventListener("click",copy);
+$("rst").addEventListener("click",()=>{r=-1;score=0;bal={};$("nm").value="";$("copyout").hidden=true;$("cpy").textContent="Copy my results";load()});
+load();
+}
+</script>
+</body>
+</html>

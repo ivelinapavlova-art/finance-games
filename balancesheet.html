@@ -82,8 +82,8 @@ main{max-width:1240px;margin:0 auto;padding:20px 20px 48px;display:grid;grid-tem
         <li>Read the definition under each account. Then start adding numbers.</li>
         <li>In each round, type the change in the box. Use a minus sign for a decrease, like -4000.</li>
         <li>If an item does not belong on the bakery's balance sheet, click Nothing changes.</li>
-        <li>Stuck? Click Hint, or Show answer to move on.</li>
-        <li>Scoring. 2 points if correct on the first try with no hint. 1 point after a hint or a wrong try. 0 points if you show the answer.</li>
+        <li>Stuck? Click Hint for a clue.</li>
+        <li>Scoring. 2 points if correct on the first try with no hint. 1 point after a hint or a wrong try.</li>
       </ul>
     </div>
     <div id="fb" role="status" aria-live="polite"></div>
@@ -93,7 +93,6 @@ main{max-width:1240px;margin:0 auto;padding:20px 20px 48px;display:grid;grid-tem
       <button id="non" class="ghost" hidden>Nothing changes</button>
       <button id="nxt" hidden>Next transaction</button>
       <button id="hnt" class="ghost" hidden>Hint</button>
-      <button id="shw" class="ghost" hidden>Show answer</button>
     </div>
     <div id="end" hidden>
       <label for="nm">Your name</label>
@@ -205,7 +204,7 @@ function live(){
  const ok=da===dle;st.textContent=ok?"✓ Balanced":"✕ Not balanced";st.className="st "+(ok?"ok":"bad");
 }
 function fb(cls,title,body){const f=$("fb");f.className=cls;f.innerHTML="";const b=document.createElement("b");b.textContent=title;f.append(b,document.createTextNode(body))}
-function lock(on){locked=on;for(const k of K)$("in-"+k).disabled=on;for(const b of ["sub","non","hnt","shw"])$(b).hidden=on;$("nxt").hidden=!on}
+function lock(on){locked=on;for(const k of K)$("in-"+k).disabled=on;for(const b of ["sub","non","hnt"])$(b).hidden=on;$("nxt").hidden=!on}
 function apply(){const a=R[r].a;for(const k of K)bal[k]=(bal[k]||0)+(a[k]||0)}
 
 function load(){
@@ -219,7 +218,7 @@ function load(){
   $("rlab").textContent="Step 1. Meet the balance sheet";
   $("txt").textContent="Before Maria opens, her balance sheet is blank.";
   $("bssub").textContent="Every line starts empty. Read what each account means.";
-  for(const b of ["sub","non","hnt","shw","nxt"])$(b).hidden=true;
+  for(const b of ["sub","non","hnt","nxt"])$(b).hidden=true;
   paint();return
  }
  if(last){
@@ -255,12 +254,6 @@ function submit(){
 }
 function none(){if(locked||r<0)return;for(const k of K)$("in-"+k).value="";live();submit()}
 function hint(){if(locked||r<0)return;hinted=true;fb("hint","Hint.",R[r].h)}
-function show(){
- const a=R[r].a;for(const k of K)$("in-"+k).value=a[k]?String(a[k]):"";
- apply();lock(true);paint();
- fb("ok","Here is the answer. No point this round.",R[r].w);
- $("nxt").focus();
-}
 function copy(){
  const name=$("nm").value.trim()||"Student";
  const txt=`${name} | Startup Day balance sheet game | Score ${score} of ${MAX} points | Final: Total assets ${fmt(sum(bal,AK))} = Liabilities ${fmt(sum(bal,LK))} + Owner's equity ${fmt(sum(bal,EK))}`;
@@ -273,7 +266,6 @@ $("tb").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();su
 $("go").addEventListener("click",()=>{r=0;load()});
 $("sub").addEventListener("click",submit);
 $("nxt").addEventListener("click",()=>{r++;load()});
-$("shw").addEventListener("click",show);
 $("non").addEventListener("click",none);
 $("hnt").addEventListener("click",hint);
 $("cpy").addEventListener("click",copy);

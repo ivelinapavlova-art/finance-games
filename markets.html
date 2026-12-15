@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Market Mania</title>
+<meta name="claude:search" content="A points-based review game for a finance course chapter on financial markets and institutions. Students sort 26 real-world scenarios across four rounds, earn streak multipliers and ranks from Intern to Market Legend, and finish with a certificate-style scorecard to screenshot for course credit. Clean blue, green and white design, similar to a self-check quiz or sorting game.">
+<style>
+:root{color-scheme:light;--blue:#003b70;--green:#007a53;--lime:#ade95b;--bg:#f2f6fa;--card:#ffffff;--ink:#003b70;--text:#1b2a3a;--muted:#46576b;--line:#c9d6e3;--red:#b3261e;--redbg:#fdecea;--greenbg:#e6f4ee;--font:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:120px}
+body{margin:0;background:var(--bg);color:var(--text);font:17px/1.6 var(--font);overflow-x:clip}
+h1,h2,h3{color:var(--ink);line-height:1.2;margin:0;font-weight:700}
+button,input{font:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px;box-shadow:0 0 0 6px #fff}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hud{background:var(--blue);color:#fff;border-bottom:4px solid var(--green)}
+@media (min-width:720px) and (min-height:560px){.hud{position:sticky;top:0;z-index:5}}
+.hud .in{max-width:1040px;margin:0 auto;padding:10px max(4vw,16px);display:flex;flex-wrap:wrap;gap:8px 28px;align-items:center;justify-content:space-between}
+.hud .brand{font-weight:700;font-size:16px}
+.hud .brand span{color:var(--lime)}
+.hud dl{display:flex;flex-wrap:wrap;gap:6px 24px;margin:0}
+.hud dl div{display:flex;flex-direction:column}
+.hud dt{font-size:13px;color:#d6e4f2}
+.hud dd{margin:0;font-weight:700;font-size:18px}
+.hud .prog{flex:1 1 260px}
+.hud .prog p{margin:0 0 4px;font-size:14px}
+progress{width:100%;height:12px;appearance:none;border:1px solid #fff;border-radius:99px;overflow:hidden;background:#1b5689}
+progress::-webkit-progress-bar{background:#1b5689}
+progress::-webkit-progress-value{background:var(--lime)}
+progress::-moz-progress-bar{background:var(--lime)}
+.hud .hint{font-size:13px;color:#d6e4f2;margin:4px 0 0}
+</style>
+<header class="hud" id="hud" hidden>
+  <div class="in">
+    <div class="brand">UHCL Finance · <span>Market Mania</span></div>
+    <div class="prog">
+      <p id="progTxt">Round 1 of 4 · Scenario 1 of 6</p>
+      <progress id="prog" max="26" value="0" aria-labelledby="progLbl"></progress>
+      <span id="progLbl" class="sr">Overall progress</span>
+    </div>
+    <dl>
+      <div><dt>Points</dt><dd id="pts">0</dd></div>
+      <div><dt>Rank</dt><dd id="rank">Intern</dd></div>
+      <div><dt>Streak</dt><dd id="streak">0 · ×1</dd></div>
+    </dl>
+    <p class="hint" id="nextTxt" style="flex-basis:100%"></p>
+  </div>
+</header>
+
+<style>
+main{max-width:1040px;margin:0 auto;padding:28px max(4vw,16px) 56px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:clamp(20px,4vw,36px);box-shadow:0 2px 10px rgba(0,59,112,.08)}
+.eyebrow{display:inline-block;font-size:15px;font-weight:700;color:var(--green);margin:0 0 6px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;min-width:44px;padding:10px 24px;border-radius:10px;font-weight:700;font-size:17px;border:2px solid var(--blue)}
+.btn.pri{background:var(--blue);color:#fff}
+.btn.pri:hover{background:#00284d}
+.btn.sec{background:#fff;color:var(--blue)}
+.btn.sec:hover{background:#e8eff6}
+.row{display:flex;flex-wrap:wrap;gap:12px;margin-top:20px;align-items:center}
+</style>
+<main id="main">
+  <div id="stage"></div>
+  <div id="live" class="sr" aria-live="polite" aria-atomic="true"></div>
+</main>
+
+<style>
+/* intro */
+.hero h1{font-size:clamp(30px,5vw,44px);letter-spacing:-.01em}
+.hero .sub{font-size:clamp(19px,2.6vw,22px);color:var(--green);font-weight:600;margin:6px 0 14px}
+.hero p{max-width:68ch}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin-top:22px}
+.box{border:1px solid var(--line);border-radius:12px;padding:16px 18px;background:#fbfdff}
+.box h2{font-size:19px;margin-bottom:10px}
+.rounds{margin:0;padding-left:22px}
+.rounds li{margin-bottom:4px}
+.rounds small{color:var(--muted)}
+.rules{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.rules li{display:flex;gap:12px;align-items:baseline}
+.rules b{min-width:64px;color:var(--green);font-size:19px}
+.credit{margin-top:18px;border-left:6px solid var(--green);background:var(--greenbg);border-radius:10px;padding:14px 18px}
+.credit strong{color:var(--ink)}
+.ranks{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0;padding:0;list-style:none}
+.ranks li{font-size:14px;font-weight:600;padding:3px 10px;border-radius:99px;background:#e8eff6;color:var(--ink)}
+.field{margin-top:24px}
+.field label{display:block;font-weight:700;color:var(--ink)}
+.field .help{margin:2px 0 8px;color:var(--muted);font-size:15px}
+.field input{width:100%;max-width:440px;min-height:48px;padding:10px 14px;font-size:18px;border:2px solid #6b7f94;border-radius:10px;background:#fff;color:var(--text)}
+.field input:focus-visible{border-color:var(--blue)}
+.err{color:var(--red);font-weight:600;margin:6px 0 0}
+</style>
+
+<style>
+/* question */
+.qhead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 16px;align-items:baseline;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:18px}
+.qhead h2{font-size:18px}
+.qhead p{margin:0;font-weight:600;color:var(--muted)}
+.prompt{font-weight:600;color:var(--muted);margin:0 0 8px}
+.scen{font-size:clamp(23px,3.6vw,32px);line-height:1.3;font-weight:700;color:var(--ink);margin:0 0 10px}
+.worth{margin:0 0 18px;font-weight:600;color:var(--green)}
+fieldset{border:0;margin:0;padding:0}
+legend{padding:0}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px}
+.opt{display:flex;align-items:center;gap:12px;min-height:60px;padding:12px 16px;text-align:left;border:2px solid #8aa0b6;border-radius:12px;background:#fff;color:var(--text);font-weight:600;font-size:17px}
+.opt:hover:not(:disabled){border-color:var(--blue);background:#f3f8fd}
+.opt:disabled{cursor:default;color:var(--text);opacity:1}
+.opt .k{flex:none;display:inline-grid;place-items:center;width:28px;height:28px;border-radius:6px;border:1px solid #8aa0b6;font-size:14px;color:var(--muted);font-weight:600}
+.opt .t{flex:1}
+.opt .tag{display:block;font-size:14px;font-weight:700;margin-top:2px}
+.opt.right{border-color:var(--green);border-width:3px;background:var(--greenbg)}
+.opt.right .tag{color:var(--green)}
+.opt.picked{border-width:3px}
+.opt.picked.wrong{border-color:var(--red);background:var(--redbg)}
+.opt.picked.wrong .tag{color:var(--red)}
+.ic{flex:none;width:28px;height:28px}
+.keys{margin:10px 0 0;font-size:14px;color:var(--muted)}
+.fb{margin-top:22px;border-radius:12px;border:2px solid;padding:18px 20px}
+.fb.ok{border-color:var(--green);background:var(--greenbg)}
+.fb.no{border-color:var(--red);background:var(--redbg)}
+.fb .res{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:700;margin:0}
+.fb.ok .res{color:var(--green)}.fb.no .res{color:var(--red)}
+.fb .ans{margin:8px 0 0;font-weight:600;color:var(--text)}
+.why{margin-top:12px;background:#fff;border-radius:10px;padding:12px 16px;border:1px solid var(--line)}
+.why h3{font-size:15px;color:var(--muted);margin-bottom:2px}
+.why p{margin:0}
+</style>
+
+<style>
+/* round end + certificate + review */
+.stars{display:flex;gap:6px;align-items:center;margin:10px 0}
+.stars svg{width:36px;height:36px}
+.stars span{margin-left:8px;font-weight:700;color:var(--ink)}
+.facts{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:6px}
+.facts li{padding-left:0}
+.cert{max-width:680px;background:#fff;border:3px solid var(--blue);border-radius:16px;overflow:hidden}
+.cert .bar{background:var(--blue);color:#fff;padding:12px 20px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-weight:600;font-size:15px;border-bottom:5px solid var(--green)}
+.cert .bar b{color:var(--lime)}
+.cert .body{padding:20px clamp(18px,4vw,30px) 22px}
+.cert .lbl{font-size:14px;color:var(--muted);font-weight:600;margin:0}
+.cert .who{font-size:clamp(26px,5.5vw,38px);font-weight:700;color:var(--ink);margin:0 0 12px;overflow-wrap:anywhere;line-height:1.15}
+.cert .score{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:end}
+.cert .num{font-size:clamp(46px,10vw,68px);font-weight:800;color:var(--blue);line-height:1}
+.cert .rk{font-size:20px;font-weight:700;color:var(--green)}
+.cert table{width:100%;border-collapse:collapse;margin-top:16px;font-size:15px}
+.cert th,.cert td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+.cert td+td,.cert th+th{white-space:nowrap}
+@media(max-width:520px){main{padding-top:16px}.cert .body{padding:14px 16px 16px}.cert .who{margin-bottom:6px}.cert table{font-size:14px;margin-top:10px}.cert th,.cert td{padding:4px 6px}.status{margin-top:10px;font-size:17px}}
+.cert th{color:var(--muted);font-weight:600}
+.cert .tot{display:flex;flex-wrap:wrap;gap:6px 24px;margin-top:12px;font-weight:600}
+.status{display:flex;gap:12px;align-items:center;margin-top:16px;padding:12px 16px;border-radius:10px;border:2px solid;font-weight:700;font-size:18px}
+.status.yes{border-color:var(--green);background:var(--greenbg);color:#00573b}
+.status.no{border-color:var(--red);background:var(--redbg);color:var(--red)}
+.status small{display:block;font-weight:600;font-size:15px;color:var(--text)}
+.how{margin-top:24px}
+.how h2,.review h2{font-size:22px;margin-bottom:8px}
+.how ul{margin:8px 0 0;padding-left:22px}
+.review{margin-top:24px}
+.miss{list-style:none;padding:0;margin:0;display:grid;gap:12px}
+.miss li{border:1px solid var(--line);border-left:6px solid var(--blue);border-radius:10px;padding:12px 16px;background:#fff}
+.miss .s{font-weight:700;color:var(--ink);margin:0 0 6px}
+.miss p{margin:2px 0}
+.miss .yours{color:var(--red);font-weight:600}
+.miss .corr{color:#00573b;font-weight:600}
+</style>
+
+<script>
+{
+const R = [
+ {name:"Money Market vs. Capital Market", q:"Money market or capital market?", bins:["Money market","Capital market"], cards:[
+  ["The U.S. Treasury sells 13-week T-bills.",0,"T-bills mature in under one year, so they trade in the money market."],
+  ["A utility company issues 30-year bonds to build a power plant.",1,"Long-term debt belongs in the capital market."],
+  ["An investor buys common stock in a restaurant chain.",1,"Stock has no maturity date, so it is always a capital market security."],
+  ["A manufacturer sells 90-day commercial paper to cover payroll.",0,"Commercial paper is short-term debt that matures in under one year."],
+  ["The U.S. Treasury sells new 10-year notes.",1,"Treasury notes mature in more than one year, so they are capital market securities."],
+  ["A bank lends extra reserves to another bank overnight.",0,"Overnight loans between banks are very short-term money market lending."]]},
+ {name:"Primary vs. Secondary Market", q:"Primary market or secondary market?", bins:["Primary market","Secondary market"], cards:[
+  ["A private software company sells shares to the public for the first time.",0,"This is an IPO. The company receives the cash, so it is a primary market sale."],
+  ["You buy 10 shares of Apple through a brokerage app.",1,"You bought existing shares from another investor. Apple receives no money."],
+  ["A company that is already public sells 5 million new shares to raise cash.",0,"New shares bring new money to the company, even though it is already public."],
+  ["A pension fund sells its shares of a bank stock to a mutual fund.",1,"Shares change hands between investors. The bank gets no new money."],
+  ["A city issues new bonds to build a school.",0,"The city receives the cash from the newly issued bonds."],
+  ["You sell a Treasury bond you own to another investor before it matures.",1,"An existing bond moves from one investor to another."]]},
+ {name:"Financial Institutions", q:"Which financial institution is this?", bins:["Investment bank","Commercial bank","Credit union","Pension fund","Life insurance company","Mutual fund","Hedge fund","Private equity fund"], cards:[
+  ["Helps a company price and sell its first shares to the public.",0,"Investment banks underwrite new securities and help sell them to investors."],
+  ["A shareholder-owned bank takes deposits from the public and lends to businesses and households.",1,"Commercial banks are owned by stockholders, take deposits, and make loans. That ownership separates them from credit unions."],
+  ["A cooperative owned by its members, who share a common employer, takes their savings and lends to them.",2,"Credit unions are member-owned cooperatives, often tied to an employer or community."],
+  ["Invests money from workers and employers so retirees receive income later.",3,"Pension funds invest retirement savings on behalf of workers."],
+  ["Collects premiums and invests them so it can pay death benefits years from now.",4,"Life insurance companies invest premiums to cover future claims."],
+  ["Pools money from thousands of small investors to buy a diversified portfolio of stocks.",5,"Mutual funds pool investor money into a professionally managed portfolio."],
+  ["Takes money only from wealthy investors, uses borrowing and short selling, and faces light regulation.",6,"Hedge funds serve wealthy investors and are lightly regulated, which allows aggressive strategies."],
+  ["Buys an entire company, improves its operations, and sells it a few years later.",7,"Private equity funds buy whole companies, restructure them, and resell them."]]},
+ {name:"Market Efficiency and Behavioral Finance", q:"Which form of efficiency says this won't beat the market? Pick behavioral finance if it shows an investor bias.", bins:["Weak form","Semistrong form","Strong form","Behavioral finance"], cards:[
+  ["An investor buys any stock that has risen three days in a row.",0,"Weak-form efficiency says past price patterns cannot earn above-normal returns."],
+  ["An investor buys a stock right after the company announces strong earnings.",1,"Semistrong form says public news is already in the price by the time you can act on it."],
+  ["An analyst studies published financial statements to find underpriced stocks.",1,"Financial statements are public information, which semistrong form says is already priced in."],
+  ["A CEO buys shares the day before an unannounced merger.",2,"Only strong form says even inside information cannot earn extra returns. Evidence shows insiders can profit, and trading on it is illegal."],
+  ["Investors pile into a hot stock mainly because everyone else is buying.",3,"Following the crowd is herding, a bias studied in behavioral finance."],
+  ["An investor refuses to sell a stock until it gets back to the price she paid.",3,"Fixating on the purchase price is anchoring, a behavioral finance bias."]]}
+];
+const BASE=100, PERFECT=250;
+const MIN=2500;  // points needed for credit
+const RANKS=[[0,"Intern"],[1500,"Analyst"],[2500,"Associate"],[3500,"Vice President"],[4500,"Managing Director"],[5500,"Market Legend"]];
+const mult=s=>s>=5?2:s>=3?1.5:1;
+const TOTAL=R.reduce((a,r)=>a+r.cards.length,0);
+const MAX=(()=>{let p=0;for(let s=1;s<=TOTAL;s++)p+=BASE*mult(s);return p+PERFECT*R.length})();
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=n=>n.toLocaleString("en-US");
+const xs=m=>"×"+m;
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const say=t=>{$("live").textContent="";setTimeout(()=>{$("live").textContent=t},60)};
+const rankOf=p=>{let k=0;RANKS.forEach((r,i)=>{if(p>=r[0])k=i});return k};
+const ICON={
+ ok:'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#007a53"/><path d="M6.5 12.5l3.5 3.5 7.5-8" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+ no:'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#b3261e"/><path d="M8 8l8 8M16 8l-8 8" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>'
+};
+const star=on=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3.1 6.6 7.1.8-5.3 4.9 1.5 7.1L12 17.8 5.6 21.4l1.5-7.1L1.8 9.4l7.1-.8z" fill="${on?'#007a53':'#ffffff'}" stroke="#003b70" stroke-width="1.4"/></svg>`;
+
+let S;
+function fresh(name){return {name:name||"",phase:"intro",r:0,i:0,order:R.map(r=>shuffle(r.cards.map((_,k)=>k))),pts:0,streak:0,best:0,right:0,rRight:R.map(()=>0),bon:[],missed:[],answered:null,finished:""}}
+const answeredCount=()=>R.slice(0,S.r).reduce((a,r)=>a+r.cards.length,0)+(S.phase==="roundEnd"?R[S.r].cards.length:S.i+(S.answered!==null?1:0));
+
+function hud(){
+  $("hud").hidden=S.phase==="intro"||S.phase==="end";
+  const k=rankOf(S.pts), nx=RANKS[k+1];
+  $("pts").textContent=fmt(S.pts);
+  $("rank").textContent=RANKS[k][1];
+  $("streak").textContent=`${S.streak} · ${xs(mult(S.streak))}`;
+  $("streak").setAttribute("aria-label",`Streak ${S.streak} correct in a row, multiplier ${mult(S.streak)}`);
+  const done=S.phase==="end"?TOTAL:Math.min(TOTAL,answeredCount());
+  $("prog").value=done;
+  $("progLbl").textContent=`Overall progress: ${done} of ${TOTAL} scenarios answered`;
+  $("progTxt").textContent=S.phase==="end"?`All ${R.length} rounds complete · ${TOTAL} of ${TOTAL} scenarios`:`Round ${S.r+1} of ${R.length} · Scenario ${Math.min(S.i+1,R[S.r].cards.length)} of ${R[S.r].cards.length} · ${done} of ${TOTAL} answered`;
+  $("nextTxt").textContent=(nx?`${fmt(nx[0]-S.pts)} points to ${nx[1]}. `:"Top rank reached. ")+(S.pts>=MIN?"Credit minimum reached.":`${fmt(MIN-S.pts)} more points needed for credit.`);
+}
+
+function intro(){
+  $("stage").innerHTML=`<section class="card hero" aria-labelledby="t">
+   <h1 id="t" tabindex="-1">UHCL Finance — Market Mania</h1>
+   <p class="sub">Know the concepts. Master the markets.</p>
+   <p>This game practices the definitions and real-world applications of financial markets and institutions from Chapter 2. Read each scenario and choose where it belongs. There is no time limit.</p>
+   <div class="grid2">
+    <div class="box"><h2>Four rounds, ${TOTAL} scenarios</h2>
+     <ol class="rounds">${R.map(r=>`<li>${esc(r.name)} <small>(${r.cards.length} scenarios)</small></li>`).join('')}</ol></div>
+    <div class="box"><h2>How scoring works</h2>
+     <ul class="rules">
+      <li><b>100</b><span>points for each correct answer</span></li>
+      <li><b>×1.5</b><span>after 3 correct answers in a row</span></li>
+      <li><b>×2</b><span>after 5 or more correct in a row</span></li>
+      <li><b>+250</b><span>bonus for each perfect round</span></li>
+     </ul>
+     <p style="margin:10px 0 0;font-size:15px;color:var(--muted)">A wrong answer resets the streak to ×1.</p></div>
+   </div>
+   <div class="credit"><strong>Credit requirement.</strong> Earn at least <strong>${fmt(MIN)} points</strong> (Associate rank or higher). Then take a screenshot of your final scorecard and upload it to the Canvas assignment. You can play again as many times as you like.</div>
+   <h2 style="font-size:17px;margin-top:18px">Ranks</h2>
+   <ul class="ranks">${RANKS.map(r=>`<li>${esc(r[1])}${r[0]?" "+fmt(r[0])+"+":" 0+"}</li>`).join('')}</ul>
+   <form id="f" class="field" novalidate>
+     <label for="nm">Your full name</label>
+     <p class="help" id="nmHelp">Use the name your instructor sees in Canvas. It appears on your scorecard.</p>
+     <input id="nm" type="text" autocomplete="name" aria-describedby="nmHelp nmErr" value="${esc(S.name)}">
+     <p class="err" id="nmErr" role="alert"></p>
+     <div class="row" style="margin-top:8px"><button class="btn pri" type="submit">Start the game</button></div>
+   </form>
+  </section>`;
+  $("f").addEventListener("submit",e=>{
+    e.preventDefault();const v=$("nm").value.trim();
+    if(!v){$("nmErr").textContent="Please enter your name to start.";$("nm").setAttribute("aria-invalid","true");$("nm").focus();return}
+    S.name=v;S.phase="play";play();
+  });
+  hud();
+}
+
+function play(){
+  const round=R[S.r], card=round.cards[S.order[S.r][S.i]], m=mult(S.streak+1);
+  $("stage").innerHTML=`<section class="card" aria-labelledby="sc">
+    <div class="qhead"><h2>Round ${S.r+1}: ${esc(round.name)}</h2><p>Scenario ${S.i+1} of ${round.cards.length}</p></div>
+    <p class="prompt" id="q">${esc(round.q)}</p>
+    <h3 class="scen" id="sc" tabindex="-1">${esc(card[0])}</h3>
+    <p class="worth" id="worth">This question is worth ${BASE*m} points${m>1?` (${xs(m)} streak multiplier)`:""}.</p>
+    <fieldset aria-describedby="q worth"><legend class="sr">Choose an answer for: ${esc(card[0])}</legend>
+     <div class="opts">${round.bins.map((b,k)=>`<button type="button" class="opt" data-k="${k}"><span class="k" aria-hidden="true">${k+1}</span><span class="t">${esc(b)}<span class="tag"></span></span></button>`).join('')}</div>
+    </fieldset>
+    <p class="keys">Tip: press number keys 1–${round.bins.length} to choose, or use Tab and Enter.</p>
+    <div id="fb"></div>
+  </section>`;
+  $("stage").querySelectorAll(".opt").forEach(b=>b.addEventListener("click",()=>answer(+b.dataset.k)));
+  hud();
+  $("sc").focus();
+  say(`Round ${S.r+1}, scenario ${S.i+1} of ${round.cards.length}. ${round.q} ${card[0]} Worth ${BASE*m} points.`);
+}
+
+function answer(k){
+  if(S.answered!==null||S.phase!=="play")return;
+  const round=R[S.r], card=round.cards[S.order[S.r][S.i]], good=k===card[1];
+  S.answered=k;
+  let gain=0;
+  if(good){S.streak++;S.best=Math.max(S.best,S.streak);gain=BASE*mult(S.streak);S.pts+=gain;S.right++;S.rRight[S.r]++}
+  else{S.streak=0;S.missed.push([S.r,S.order[S.r][S.i],k])}
+  $("stage").querySelectorAll(".opt").forEach((b,j)=>{
+    b.disabled=true;
+    const tag=b.querySelector(".tag");
+    if(j===card[1]){b.classList.add("right");b.insertAdjacentHTML("afterbegin",ICON.ok);tag.textContent=good?"Your answer · Correct":"Correct answer"}
+    else if(j===k){b.classList.add("picked","wrong");b.insertAdjacentHTML("afterbegin",ICON.no);tag.textContent="Your answer · Incorrect"}
+    if(j===k)b.classList.add("picked");
+  });
+  const last=S.i===round.cards.length-1;
+  $("fb").className="fb "+(good?"ok":"no");
+  $("fb").innerHTML=`<p class="res">${good?ICON.ok:ICON.no}${good?"Correct":"Incorrect"}${good?` <span style="font-size:18px">+${gain} points</span>`:""}</p>
+    ${good?`<p class="ans">Total ${fmt(S.pts)} points. Streak ${S.streak}, multiplier ${xs(mult(S.streak))}.</p>`:`<p class="ans">The correct answer is <strong>${esc(round.bins[card[1]])}</strong>. Your streak resets to ×1.</p>`}
+    <div class="why"><h3>Why</h3><p>${esc(card[2])}</p></div>
+    <div class="row"><button type="button" class="btn pri" id="next">${last?"Finish round":"Next scenario"}</button></div>`;
+  hud();
+  say(good?`Correct. Plus ${gain} points. Total ${S.pts} points. Streak ${S.streak}. ${card[2]}`:`Incorrect. The correct answer is ${round.bins[card[1]]}. ${card[2]} Total ${S.pts} points.`);
+  $("next").addEventListener("click",next);
+  $("next").focus({preventScroll:true});
+  $("fb").scrollIntoView({block:"nearest"});
+}
+
+function next(){
+  S.answered=null;S.i++;
+  if(S.i>=R[S.r].cards.length){S.phase="roundEnd";return roundEnd()}
+  play();
+}
+
+function starsFor(r){const n=R[r].cards.length,g=S.rRight[r];return g===n?3:g>=n-2?2:g>=Math.ceil(n/2)?1:0}
+function starRow(n){return `<div class="stars" role="img" aria-label="${n} of 3 stars">${[0,1,2].map(i=>star(i<n)).join('')}<span aria-hidden="true">${n} of 3 stars</span></div>`}
+
+function roundEnd(){
+  const r=S.r, n=R[r].cards.length, g=S.rRight[r], perfect=g===n, last=r===R.length-1;
+  if(perfect&&!S.bon.includes(r)){S.bon.push(r);S.pts+=PERFECT}
+  S.i=n-1;
+  $("stage").innerHTML=`<section class="card" aria-labelledby="re">
+    <p class="eyebrow">Round ${r+1} of ${R.length}: ${esc(R[r].name)}</p>
+    <h2 id="re" tabindex="-1" style="font-size:clamp(26px,4vw,34px)">${perfect?"Perfect round":g>=n-2?"Good work. Round complete.":"Round complete"}</h2>
+    ${starRow(starsFor(r))}
+    <ul class="facts">
+      <li><strong>${g} of ${n}</strong> correct this round</li>
+      ${perfect?`<li><strong>+${PERFECT}</strong> perfect-round bonus added</li>`:""}
+      <li>Longest streak so far: <strong>${S.best}</strong></li>
+      <li>Total: <strong>${fmt(S.pts)} points</strong>, rank <strong>${esc(RANKS[rankOf(S.pts)][1])}</strong></li>
+    </ul>
+    <div class="row"><button type="button" class="btn pri" id="go">${last?"See my scorecard":`Start round ${r+2}: ${esc(R[r+1].name)}`}</button></div>
+  </section>`;
+  hud();
+  $("go").addEventListener("click",()=>{if(last){S.phase="end";S.finished=new Date().toLocaleString("en-US",{dateStyle:"medium",timeStyle:"short"});return end()}S.r++;S.i=0;S.phase="play";play()});
+  $("re").focus();
+  say(`Round ${r+1} complete. ${g} of ${n} correct. ${starsFor(r)} of 3 stars.${perfect?` Perfect round bonus ${PERFECT} points.`:""} Total ${S.pts} points.`);
+}
+
+function end(){
+  const k=rankOf(S.pts), ok=S.pts>=MIN;
+  $("stage").innerHTML=`
+   <h2 class="sr" id="fin" tabindex="-1">Your final scorecard</h2>
+   <section class="cert" aria-label="Final scorecard">
+     <div class="bar"><span>UHCL Finance · <b>Market Mania</b> · Chapter 2</span><span>${esc(S.finished)}</span></div>
+     <div class="body">
+       <p class="lbl">Awarded to</p>
+       <p class="who">${esc(S.name)}</p>
+       <div class="score"><div><p class="lbl">Final points</p><div class="num">${fmt(S.pts)}</div></div><div><p class="lbl">Rank</p><div class="rk">${esc(RANKS[k][1])}</div></div></div>
+       <table><caption class="sr">Results by round</caption><thead><tr><th scope="col">Round</th><th scope="col">Correct</th><th scope="col">Stars</th></tr></thead><tbody>
+       ${R.map((r,i)=>`<tr><td>${esc(r.name)}</td><td>${S.rRight[i]} of ${r.cards.length}</td><td>${starsFor(i)} of 3</td></tr>`).join('')}
+       </tbody></table>
+       <div class="tot"><span>Total correct: ${S.right} of ${TOTAL}</span><span>Longest streak: ${S.best}</span></div>
+       <div class="status ${ok?"yes":"no"}">${ok?ICON.ok:ICON.no}<div>${ok?"Credit earned":"Credit not yet earned"}<small>${ok?`Meets the ${fmt(MIN)}-point minimum.`:`Needs ${fmt(MIN-S.pts)} more points to reach the ${fmt(MIN)}-point minimum.`}</small></div></div>
+     </div>
+   </section>
+   <section class="card how" aria-labelledby="hw">
+     <h2 id="hw">Submit your scorecard</h2>
+     ${ok?`<p style="margin:0">Take a screenshot of the scorecard and upload it to the Chapter 2 Market Mania assignment in Canvas.</p>`:`<p style="margin:0"><strong>Your score is below ${fmt(MIN)} points.</strong> Play again to raise it before you submit. Your best scorecard is the one to upload.</p>`}
+     <ul>
+       <li><strong>Windows:</strong> press Windows + Shift + S, then select the scorecard.</li>
+       <li><strong>Mac:</strong> press Command + Shift + 4, then drag around the scorecard.</li>
+       <li><strong>Phone or tablet:</strong> use your device's usual screenshot buttons.</li>
+     </ul>
+     <div class="row"><button type="button" class="btn pri" id="again">Play again</button>${S.missed.length?`<a class="btn sec" href="#review">Review missed questions</a>`:""}</div>
+   </section>
+   ${S.missed.length?`<section class="review" id="review" aria-labelledby="rv">
+     <h2 id="rv">Review missed questions (${S.missed.length})</h2>
+     <ul class="miss">${S.missed.map(m=>{const r=R[m[0]],c=r.cards[m[1]];return `<li><p class="s">${esc(c[0])}</p><p class="yours">Your answer: ${esc(r.bins[m[2]])}</p><p class="corr">Correct answer: ${esc(r.bins[c[1]])}</p><p>${esc(c[2])}</p></li>`}).join('')}</ul>
+   </section>`:`<section class="review"><h2>No missed questions</h2><p>You answered all ${TOTAL} scenarios correctly.</p></section>`}`;
+  hud();
+  $("again").addEventListener("click",()=>{S=fresh(S.name);S.phase="play";play()});
+  $("fin").focus();
+  say(`Game complete. ${S.pts} points. Rank ${RANKS[k][1]}. ${ok?"Credit earned.":`Credit not yet earned. ${MIN-S.pts} more points needed.`}`);
+}
+
+document.addEventListener("keydown",e=>{
+  if(e.target.closest&&e.target.closest("input,textarea")||e.ctrlKey||e.metaKey||e.altKey)return;
+  const n=parseInt(e.key,10);
+  if(S.phase==="play"&&S.answered===null&&n>=1&&n<=9){const b=$("stage").querySelector(`.opt[data-k="${n-1}"]`);if(b){e.preventDefault();b.click()}}
+});
+
+function start(d){
+  S=d&&d.order&&d.missed&&d.missed.every(m=>m.length===3)?d:fresh("");
+  if(S.phase==="play")S.answered=null;
+  ({intro,play,roundEnd,end})[S.phase]?.()??intro();
+}
+window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>

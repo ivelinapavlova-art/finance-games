@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Chapter 1 Jeopardy</title>
+<style>
+  /* UHCL brand colors (uhcl.edu brand guide), paired for WCAG AA contrast */
+  :root {
+    --uhcl-blue: #0078AE;
+    --uhcl-dark-blue: #003A60;
+    --uhcl-green: #00B259;
+    --uhcl-dark-green: #00381E;
+    --uhcl-lime: #ADE95B;
+    --uhcl-sky: #62CAE3;
+    --panel: #002A45;
+    --tile-hover: #005F8A;
+    --wrong: #B91C1C;
+    --wrong-text: #FCA5A5;
+    --text: #FFFFFF;
+    --muted: #CBD5E1;
+  }
+  * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  body {
+    margin: 0;
+    padding: 20px;
+    background: var(--uhcl-dark-blue);
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  :focus-visible { outline: 3px solid var(--uhcl-lime); outline-offset: 3px; }
+  header {
+    width: 100%;
+    max-width: 860px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 14px;
+    background: var(--panel);
+    padding: 14px 20px;
+    border-radius: 12px;
+    border-left: 6px solid var(--uhcl-green);
+  }
+  h1 { margin: 0; font-size: 1.25rem; color: var(--uhcl-lime); }
+  .player { color: var(--uhcl-sky); font-weight: 700; font-size: 0.95rem; margin-top: 4px; }
+  .stats { display: flex; gap: 18px; font-weight: 700; font-size: 1rem; flex-wrap: wrap; }
+  .instructions {
+    width: 100%;
+    max-width: 860px;
+    margin: 0 0 16px;
+    color: var(--muted);
+    font-size: 0.95rem;
+    line-height: 1.45;
+  }
+  main { width: 100%; max-width: 860px; display: flex; flex-direction: column; align-items: center; }
+  .start-panel {
+    width: 100%;
+    background: var(--panel);
+    border: 2px solid var(--uhcl-sky);
+    border-radius: 14px;
+    padding: 24px;
+  }
+  .start-panel h2 { margin-top: 0; color: var(--uhcl-sky); font-size: 1.2rem; }
+  .start-panel label { display: block; font-weight: 700; margin-bottom: 8px; }
+  .start-row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .start-row input {
+    flex: 1 1 260px;
+    padding: 10px 12px;
+    font-size: 1rem;
+    border-radius: 8px;
+    border: 2px solid #4B7A99;
+    background: var(--uhcl-dark-blue);
+    color: var(--text);
+  }
+  .start-row .action-btn { margin-top: 0; }
+  .start-error { color: var(--wrong-text); font-weight: 600; min-height: 22px; margin-top: 8px; }
+  .board {
+    width: 100%;
+    max-width: 860px;
+    display: none;
+    gap: 12px;
+  }
+  .cat-header {
+    background: var(--uhcl-dark-green);
+    color: var(--text);
+    text-align: center;
+    padding: 16px 10px;
+    font-weight: 800;
+    font-size: 1rem;
+    border-radius: 10px;
+    border: 2px solid var(--uhcl-green);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 68px;
+  }
+  .tile {
+    background: var(--uhcl-blue);
+    color: var(--text);
+    font-size: 1.6rem;
+    font-weight: 800;
+    padding: 28px 10px;
+    border: 2px solid transparent;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: transform 0.12s, background 0.15s;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+  }
+  .tile:hover:not([aria-disabled="true"]) { background: var(--tile-hover); transform: translateY(-2px); }
+  .tile[aria-disabled="true"] {
+    background: var(--panel);
+    border-color: #335F7D;
+    cursor: default;
+    box-shadow: none;
+  }
+  .tile.got-right { color: var(--uhcl-lime); }
+  .tile.got-wrong { color: var(--wrong-text); }
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 26, 43, 0.88);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 50;
+  }
+  .modal {
+    background: var(--panel);
+    border: 2px solid var(--uhcl-sky);
+    border-radius: 14px;
+    max-width: 560px;
+    width: 100%;
+    max-height: 100%;
+    overflow-y: auto;
+    padding: 24px;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+  }
+  .modal-meta { color: var(--uhcl-sky); font-weight: 700; font-size: 0.9rem; margin-bottom: 8px; }
+  .modal-q { font-size: 1.15rem; line-height: 1.5; margin: 0 0 18px; font-weight: 600; }
+  .choices { display: flex; flex-direction: column; gap: 10px; }
+  .choice-btn {
+    background: var(--uhcl-dark-blue);
+    color: var(--text);
+    border: 2px solid #4B7A99;
+    padding: 12px 14px;
+    border-radius: 8px;
+    text-align: left;
+    font-size: 1rem;
+    line-height: 1.4;
+    cursor: pointer;
+  }
+  .choice-btn:hover:not(:disabled) { border-color: var(--uhcl-lime); }
+  .choice-btn:disabled { cursor: default; }
+  .choice-btn.correct { background: var(--uhcl-green); border-color: var(--uhcl-lime); color: var(--uhcl-dark-green); font-weight: 700; }
+  .choice-btn.wrong { background: var(--wrong); border-color: var(--wrong-text); color: var(--text); font-weight: 700; }
+  .mark { font-weight: 900; }
+  .feedback { margin-top: 14px; font-weight: 600; min-height: 24px; line-height: 1.45; }
+  .feedback.right { color: var(--uhcl-lime); }
+  .feedback.not-right { color: var(--wrong-text); }
+  .action-btn {
+    margin-top: 16px;
+    background: var(--uhcl-lime);
+    color: var(--uhcl-dark-green);
+    border: none;
+    padding: 10px 18px;
+    border-radius: 8px;
+    font-weight: 800;
+    font-size: 1rem;
+    cursor: pointer;
+  }
+  #continue-btn { display: none; }
+  .result-box {
+    display: none;
+    margin-bottom: 16px;
+    width: 100%;
+    border-radius: 14px;
+    padding: 22px 24px;
+    text-align: center;
+  }
+  .result-box h2 { margin: 0 0 6px; font-size: 1.9rem; letter-spacing: 1px; }
+  .result-box.pass { background: var(--uhcl-dark-green); border: 3px solid var(--uhcl-green); }
+  .result-box.pass h2 { color: var(--uhcl-lime); }
+  .result-box.retry { background: var(--panel); border: 3px solid var(--uhcl-sky); }
+  .result-box.retry h2 { color: var(--uhcl-sky); }
+  .result-table { margin: 12px auto 6px; border-collapse: collapse; text-align: left; font-size: 1.05rem; }
+  .result-table th { color: var(--muted); font-weight: 600; padding: 4px 14px 4px 0; }
+  .result-table td { font-weight: 800; padding: 4px 0; }
+  .result-note { color: var(--muted); font-size: 0.95rem; margin: 10px 0 0; line-height: 1.45; }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+  }
+  @media (max-width: 560px) {
+    body { padding: 12px; }
+    .tile { font-size: 1.2rem; padding: 22px 6px; }
+    .cat-header { font-size: 0.85rem; padding: 10px 6px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .tile { transition: none; }
+    .tile:hover:not([aria-disabled="true"]) { transform: none; }
+  }
+</style>
+</head>
+<body>
+
+<header id="page-header">
+  <div>
+    <h1 id="game-title"></h1>
+    <div class="player" id="player-line"></div>
+  </div>
+  <div class="stats">
+    <span>Score: $<span id="score">0</span></span>
+    <span>Correct: <span id="correct-count">0</span></span>
+    <span>Answered: <span id="done-count">0</span> / <span id="total-count">0</span></span>
+  </div>
+</header>
+
+<main>
+<p class="instructions" id="instructions"></p>
+
+<div class="result-box" id="result-box" role="region" aria-label="Final result"></div>
+
+<form class="start-panel" id="start-panel">
+  <h2>Before you start</h2>
+  <label for="student-name">Enter your full name as it appears in Canvas</label>
+  <div class="start-row">
+    <input id="student-name" type="text" maxlength="60" autocomplete="name" required />
+    <button class="action-btn" type="submit">Start game</button>
+  </div>
+  <div class="start-error" id="start-error" aria-live="polite"></div>
+</form>
+
+<div class="board" id="board" role="group" aria-label="Game board"></div>
+
+<div class="modal-backdrop" id="modal-backdrop">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-meta" aria-describedby="modal-q">
+    <div class="modal-meta" id="modal-meta"></div>
+    <p class="modal-q" id="modal-q"></p>
+    <div class="choices" id="choices" role="group" aria-label="Answer choices"></div>
+    <div class="feedback" id="feedback" aria-live="polite"></div>
+    <button class="action-btn" id="continue-btn" type="button">Back to Board</button>
+  </div>
+</div>
+</main>
+
+<script>
+(() => {
+"use strict";
+/* =========================================================
+   SETTINGS: change these for each chapter
+   ========================================================= */
+const GAME_TITLE = "Chapter 1 Jeopardy: Brigham & Houston";
+
+// Minimum dollar score needed to pass. The board total is shown to students.
+const PASS_SCORE = 1200;
+
+// Encoded question bank. Make it with jeopardy-encoder.html.
+// The encoder can also decode this string back into editable questions.
+const QUESTION_DATA = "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";
+
+/* =========================================================
+   GAME LOGIC (no changes needed below this line)
+   ========================================================= */
+const K = "uhcl-finc-jeopardy";
+
+function unpack(blob) {
+  const bin = atob(blob);
+  const k = new TextEncoder().encode(K);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i) ^ k[i % k.length];
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+
+const categories = unpack(QUESTION_DATA);
+const ROWS = Math.max(...categories.map(c => c.questions.length));
+const TOTAL = categories.reduce((n, c) => n + c.questions.length, 0);
+const MAX_SCORE = categories.reduce((n, c) => n + c.questions.reduce((m, q) => m + q.points, 0), 0);
+const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const backgroundIds = ["page-header", "instructions", "board", "result-box"];
+const $ = id => document.getElementById(id);
+
+let studentName = "";
+let score, correctCount, answeredCount, activeTile, activeItem, activeCat, answered, correctIndex;
+
+$("game-title").textContent = GAME_TITLE;
+document.title = GAME_TITLE;
+$("total-count").textContent = TOTAL;
+$("instructions").textContent =
+  `Answer all ${TOTAL} questions. The board is worth $${MAX_SCORE.toLocaleString()}. ` +
+  `Score at least $${PASS_SCORE.toLocaleString()} to pass. When you finish, take a screenshot of the result screen ` +
+  `showing your name and PASSED, and submit it in Canvas. If you fall short, you can play again. ` +
+  `Keyboard users: use Tab to move between tiles and Enter to open one.`;
+
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function setBackgroundInert(on) {
+  backgroundIds.forEach(id => {
+    const el = $(id);
+    if (on) { el.setAttribute("inert", ""); el.setAttribute("aria-hidden", "true"); }
+    else { el.removeAttribute("inert"); el.removeAttribute("aria-hidden"); }
+  });
+}
+
+$("start-panel").addEventListener("submit", e => {
+  e.preventDefault();
+  const name = $("student-name").value.trim().replace(/\s+/g, " ");
+  if (name.length < 3 || !name.includes(" ")) {
+    $("start-error").textContent = "Please enter your first and last name.";
+    $("student-name").focus();
+    return;
+  }
+  studentName = name;
+  $("player-line").textContent = "Player: " + studentName;
+  $("start-panel").style.display = "none";
+  $("board").style.display = "grid";
+  buildBoard();
+  document.querySelector(".tile").focus();
+});
+
+function buildBoard() {
+  score = 0;
+  correctCount = 0;
+  answeredCount = 0;
+  updateStats();
+
+  const resultBox = $("result-box");
+  resultBox.style.display = "none";
+  resultBox.textContent = "";
+
+  const boardEl = $("board");
+  boardEl.textContent = "";
+  boardEl.style.gridTemplateColumns = `repeat(${categories.length}, 1fr)`;
+
+  categories.forEach(cat => {
+    const h = document.createElement("div");
+    h.className = "cat-header";
+    h.setAttribute("aria-hidden", "true");
+    h.textContent = cat.title;
+    boardEl.appendChild(h);
+  });
+
+  for (let row = 0; row < ROWS; row++) {
+    categories.forEach(cat => {
+      const item = cat.questions[row];
+      if (!item) { boardEl.appendChild(document.createElement("div")); return; }
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "tile";
+      btn.textContent = "$" + item.points;
+      btn.setAttribute("aria-label", `${cat.title}, ${item.points} points`);
+      btn.addEventListener("click", () => {
+        if (btn.getAttribute("aria-disabled") === "true") return;
+        openQuestion(cat.title, item, btn);
+      });
+      boardEl.appendChild(btn);
+    });
+  }
+}
+
+function updateStats() {
+  $("score").textContent = score;
+  $("correct-count").textContent = correctCount;
+  $("done-count").textContent = answeredCount;
+}
+
+function openQuestion(catTitle, item, btn) {
+  activeTile = btn;
+  activeItem = item;
+  activeCat = catTitle;
+  answered = false;
+
+  $("modal-meta").textContent = `${catTitle}, $${item.points}`;
+  $("modal-q").textContent = item.q;
+  const feedbackEl = $("feedback");
+  feedbackEl.textContent = "";
+  feedbackEl.className = "feedback";
+  $("continue-btn").style.display = "none";
+
+  const choicesEl = $("choices");
+  choicesEl.textContent = "";
+
+  // The right answer is tracked here in memory only, never written into the page.
+  const options = shuffle([{ t: item.correct, ok: true }, ...item.wrong.map(t => ({ t, ok: false }))]);
+  correctIndex = options.findIndex(o => o.ok);
+  options.forEach((opt, i) => {
+    const cBtn = document.createElement("button");
+    cBtn.type = "button";
+    cBtn.className = "choice-btn";
+    const label = document.createElement("span");
+    label.textContent = opt.t;
+    cBtn.appendChild(label);
+    cBtn.addEventListener("click", () => handleAnswer(i));
+    choicesEl.appendChild(cBtn);
+  });
+
+  setBackgroundInert(true);
+  $("modal-backdrop").style.display = "flex";
+  choicesEl.querySelector(".choice-btn").focus();
+}
+
+function addMark(btn, symbol, srText) {
+  const mark = document.createElement("span");
+  mark.className = "mark";
+  mark.setAttribute("aria-hidden", "true");
+  mark.textContent = symbol + " ";
+  const sr = document.createElement("span");
+  sr.className = "sr-only";
+  sr.textContent = srText + ": ";
+  btn.prepend(sr);
+  btn.prepend(mark);
+}
+
+function handleAnswer(chosen) {
+  if (answered) return;
+  answered = true;
+
+  const buttons = $("choices").querySelectorAll(".choice-btn");
+  buttons.forEach(b => b.disabled = true);
+
+  const feedbackEl = $("feedback");
+  const chosenBtn = buttons[chosen];
+
+  if (chosen === correctIndex) {
+    chosenBtn.classList.add("correct");
+    addMark(chosenBtn, "✓", "Your answer, correct");
+    score += activeItem.points;
+    correctCount++;
+    feedbackEl.classList.add("right");
+    feedbackEl.textContent = "Correct! " + activeItem.explain;
+    activeTile.classList.add("got-right");
+    activeTile.textContent = "✓";
+    activeTile.setAttribute("aria-label", `${activeCat}, ${activeItem.points} points, answered correctly`);
+  } else {
+    chosenBtn.classList.add("wrong");
+    addMark(chosenBtn, "✗", "Your answer, incorrect");
+    buttons[correctIndex].classList.add("correct");
+    addMark(buttons[correctIndex], "✓", "Correct answer");
+    feedbackEl.classList.add("not-right");
+    feedbackEl.textContent = "Not quite. " + activeItem.explain;
+    activeTile.classList.add("got-wrong");
+    activeTile.textContent = "✗";
+    activeTile.setAttribute("aria-label", `${activeCat}, ${activeItem.points} points, answered incorrectly`);
+  }
+
+  activeTile.setAttribute("aria-disabled", "true");
+  answeredCount++;
+  updateStats();
+
+  const cont = $("continue-btn");
+  cont.style.display = "inline-block";
+  cont.focus();
+}
+
+function closeModal() {
+  if (!answered) return;
+  $("modal-backdrop").style.display = "none";
+  setBackgroundInert(false);
+  if (answeredCount === TOTAL) showResult();
+  else activeTile.focus();
+}
+$("continue-btn").addEventListener("click", closeModal);
+
+document.addEventListener("keydown", e => {
+  if ($("modal-backdrop").style.display !== "flex") return;
+  if (e.key === "Escape" && answered) { closeModal(); return; }
+  if (e.key === "Tab") {
+    const focusables = Array.from(document.querySelectorAll(".modal button"))
+      .filter(b => !b.disabled && b.offsetParent !== null);
+    if (!focusables.length) return;
+    const first = focusables[0], last = focusables[focusables.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  }
+});
+
+function el(tag, text, cls) {
+  const n = document.createElement(tag);
+  if (text !== undefined) n.textContent = text;
+  if (cls) n.className = cls;
+  return n;
+}
+
+function showResult() {
+  const box = $("result-box");
+  box.textContent = "";
+  const passed = score >= PASS_SCORE;
+  const stamp = new Date().toLocaleString("en-US", {
+    weekday: "short", month: "short", day: "numeric", year: "numeric",
+    hour: "numeric", minute: "2-digit"
+  });
+
+  box.className = "result-box " + (passed ? "pass" : "retry");
+  const h = el("h2", passed ? "✓ PASSED" : "NOT PASSED YET");
+  h.tabIndex = -1;
+  box.appendChild(h);
+  box.appendChild(el("div", GAME_TITLE));
+
+  const table = el("table", undefined, "result-table");
+  [
+    ["Student", studentName],
+    ["Score", `$${score.toLocaleString()} of $${MAX_SCORE.toLocaleString()}`],
+    ["Passing score", `$${PASS_SCORE.toLocaleString()}`],
+    ["Correct", `${correctCount} of ${TOTAL}`],
+    ["Completed", stamp]
+  ].forEach(([k, v]) => {
+    const tr = document.createElement("tr");
+    tr.appendChild(el("th", k));
+    tr.appendChild(el("td", v));
+    table.appendChild(tr);
+  });
+  box.appendChild(table);
+
+  box.appendChild(el("p", passed
+    ? "Take a screenshot of this screen and upload it to the Canvas assignment."
+    : `You need $${PASS_SCORE.toLocaleString()} to pass. Review the explanations and play again. The answer choices will be in a new order.`,
+    "result-note"));
+
+  const again = el("button", passed ? "Play again for practice" : "Play again", "action-btn");
+  again.type = "button";
+  again.addEventListener("click", () => { buildBoard(); window.scrollTo(0, 0); document.querySelector(".tile").focus(); });
+  box.appendChild(again);
+
+  box.style.display = "block";
+  window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
+  h.focus({ preventScroll: true });
+}
+})();
+</script>
+</body>
+</html>
